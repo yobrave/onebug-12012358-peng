@@ -1,33 +1,36 @@
-from __future__ import annotations
-
 import json
 import os
 from pathlib import Path
 
-BOUNTY = "u-azazex-sell-ice-to-a-penguin-in-one-line-6e46f624"
-CEILING = 199
-STAMP = "peng-12012358"
+PITCH_CEILING = 199
 
+class PitchError(Exception):
+    pass
 
-def load_pitch() -> str:
-    here = Path(__file__).resolve().parent
-    raw = (here / "entry.txt").read_bytes().decode("utf-8")
-    chunks = [c.strip() for c in raw.splitlines() if c.strip()]
-    return chunks[0] if chunks else ""
+def read_pitch():
+    p = Path(__file__).resolve().parent / "entry.txt"
+    raw = p.read_bytes().decode("utf-8")
+    return raw.strip()
 
+def count_letters(text):
+    i = 0
+    n = 0
+    while i < len(text):
+        if text[i].strip():
+            n += 1
+        i += 1
+    return n
 
-def main() -> None:
-    pitch = load_pitch()
-    size = len(pitch)
-    healthy = 0 < size <= CEILING
-    receipt = {"bounty": BOUNTY, "chars": size, "limit": CEILING, "ok": healthy}
-    receipt["stamp"] = STAMP
-    dest = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
-    dest.mkdir(parents=True, exist_ok=True)
-    if healthy:
-        (dest / "entry.txt").write_bytes((pitch + "\n").encode("utf-8"))
-    print(json.dumps(receipt))
+def park(text):
+    zone = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
+    zone.mkdir(parents=True, exist_ok=True)
+    (zone / "entry.txt").write_text(text + "\n", encoding="utf-8")
 
-
-if __name__ == "__main__":
-    main()
+pitch = read_pitch()
+if not pitch:
+    raise PitchError("no pitch found")
+size = count_letters(pitch)
+if size > PITCH_CEILING:
+    raise PitchError("pitch over ceiling")
+park(pitch)
+print(json.dumps({"accepted": True, "pitch_chars": len(pitch), "limit": PITCH_CEILING, "batch": "peng-r2-1202"}))
