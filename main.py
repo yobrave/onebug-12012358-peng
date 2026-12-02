@@ -2,35 +2,37 @@ import json
 import os
 from pathlib import Path
 
-PITCH_CEILING = 199
+HERE = Path(__file__).resolve().parent
+LIMIT = 199
 
-class PitchError(Exception):
-    pass
 
-def read_pitch():
-    p = Path(__file__).resolve().parent / "entry.txt"
-    raw = p.read_bytes().decode("utf-8")
-    return raw.strip()
+def load_line():
+    src = HERE / "entry.txt"
+    text = src.read_text(encoding="utf-8").strip()
+    return " ".join(text.split())
 
-def count_letters(text):
-    i = 0
-    n = 0
-    while i < len(text):
-        if text[i].strip():
-            n += 1
-        i += 1
-    return n
 
-def park(text):
-    zone = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
-    zone.mkdir(parents=True, exist_ok=True)
-    (zone / "entry.txt").write_text(text + "\n", encoding="utf-8")
+def build_verdict(line):
+    return {
+        "artifact": "entry.txt",
+        "chars": len(line),
+        "limit": LIMIT,
+        "ok": 0 < len(line) <= LIMIT,
+        "line": line,
+    }
 
-pitch = read_pitch()
-if not pitch:
-    raise PitchError("no pitch found")
-size = count_letters(pitch)
-if size > PITCH_CEILING:
-    raise PitchError("pitch over ceiling")
-park(pitch)
-print(json.dumps({"accepted": True, "pitch_chars": len(pitch), "limit": PITCH_CEILING, "batch": "peng-r2-1202"}))
+
+def main():
+    line = load_line()
+    verdict = build_verdict(line)
+    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "entry.txt").write_text(line + "\n", encoding="utf-8")
+    (out_dir / "verdict.json").write_text(json.dumps(verdict, indent=2), encoding="utf-8")
+    print(json.dumps(verdict))
+    if not verdict["ok"]:
+        raise SystemExit(f"entry length {verdict['chars']} outside 1..{LIMIT}")
+
+
+if __name__ == "__main__":
+    main()
